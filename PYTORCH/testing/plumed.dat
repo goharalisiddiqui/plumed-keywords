@@ -1,0 +1,48 @@
+# --- (0) LOAD PYTORCH and OPES --- 
+
+LOAD FILE=../PytorchModel.cpp
+LOAD FILE=./DistanceVector.cpp
+LOAD FILE=./MyCoordination.cpp
+
+DEBUG DETAILED_TIMERS
+
+# --- ATOMS DEFINITIONS --- 
+CKIT1: GROUP ATOMS=1-714      #host atoms
+TMX2: GROUP ATOMS=718-772     #guest atoms
+K1: GROUP ATOMS=715             #ions atoms
+K2: GROUP ATOMS=716
+K3: GROUP ATOMS=717
+WO: GROUP ATOMS=773-97993:6    #water oxygen atoms
+
+# --- RESIDUES DEFINITIONS --- 
+INCLUDE FILE=./plumed_residues_ckit1.dat
+
+#	center of the top residues (using for distance calc instead of K1)
+K1_pseudo: CENTER ATOMS=cen_R1,cen_R2,cen_R3,cen_R4
+
+WHOLEMOLECULES ENTITY0=CKIT1
+FIT_TO_TEMPLATE STRIDE=1 REFERENCE=./conf_template.pdb TYPE=OPTIMAL #coordinates alignment
+
+
+# --- DISTANCE GROUPS ---
+DGROUP1: GROUP ATOMS=cen_R1,cen_R2,cen_R3,cen_R4,cen_R5,cen_R6,cen_R7,cen_R8,cen_R9,cen_R10,cen_R11,cen_R12,cen_R13,cen_R14,cen_R15,cen_R16,cen_R17,cen_R18,cen_R19,cen_R20,cen_R21,cen_R22
+DGROUP2: GROUP ATOMS=718-772
+
+# --- DISTANCES VECTOR ---
+distvec: DISTANCEVECTOR GROUPA=DGROUP1 GROUPB=DGROUP2
+
+
+
+# --- SOLVATION DESCRIPTORS ---
+
+INCLUDE FILE=./plumed_descriptors_ckit1.dat
+
+# --- (3) DEEP-LDA CV and other quantities ---
+s: PYTORCH_MODEL MODEL=./encoder.pt ARG=distvec.*,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s30,s31,s32,s33,s34,s35
+
+
+DUMPDERIVATIVES ARG=s.*  STRIDE=250 FILE=DERIVS1
+
+PRINT ARG=s.* STRIDE=10 FILE=COLVAR FMT=%8.4f
+
+ENDPLUMED 

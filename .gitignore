@@ -1,0 +1,12 @@
+*.so
+*.o
+COLVAR*
+bm.txt
+DERIVS1*
+run.log
+bck*
+core
+*.xtc
+*.out
+*.pdb
+TEST*
