@@ -2,7 +2,7 @@
 
 LOAD FILE=../MultiCoordination.cpp
 
-DEBUG DETAILED_TIMERS
+DEBUG DETAILED_TIMERS FILE=plumed.log
 # --- ATOMS DEFINITIONS --- 
 CKIT1: GROUP ATOMS=1-714      #host atoms
 TMX2: GROUP ATOMS=718-772     #guest atoms
