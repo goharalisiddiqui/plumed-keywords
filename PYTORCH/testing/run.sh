@@ -1,0 +1,1 @@
+srun -p carlos -n 1 -c 8 --mem=32G --pty --gpus=titan:1 plumed driver --plumed plumed.dat --mf_xtc ${DATA_DIR}/20220907_MULTICOORDINATION_testing/metad.xtc

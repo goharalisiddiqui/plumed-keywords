@@ -1,0 +1,1 @@
+This keyword is used to create a Plumed Keyword with that, in its components, contain a vector of distances between two groups of atoms. Used to create the a part of input for the autoencoder for CV

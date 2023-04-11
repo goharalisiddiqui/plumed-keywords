@@ -1,0 +1,1 @@
+This keyword is supposed to implement fingerprints calculation in Plumed. Incomplete

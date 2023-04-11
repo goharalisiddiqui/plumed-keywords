@@ -13,7 +13,9 @@ def read_pdb(pdb_path):
     pdb = pd.read_fwf(pdb_path, names=names, colspecs=colspecs)
     pdb.drop(pdb[pdb.IDF != 'ATOM'].index, inplace=True)
     pdb.drop(pdb[pdb.elem == 'H'].index, inplace=True)
-    pdb.drop(pdb[[a not in ["DA", "DT", "DG", "DC"] for a in pdb.residue]].index, inplace=True)
+    # pdb.drop(pdb[[a not in ["DA", "DT", "DG", "DC"] for a in pdb.residue]].index, inplace=True) # ckit
+    # pdb.drop(pdb[[a not in ["ACE", "ALA", "NME"] for a in pdb.residue]].index, inplace=True) # ala2
+    pdb.drop(pdb[[a not in ["TYR", "ASP", "PRO", "GLU", "THR", "GLY", "TRP"] for a in pdb.residue]].index, inplace=True) # chignolin
     # print(pdb.residue)
     pdb = pdb.astype({'x':'float','y':'float','z':'float'})
     return pdb
@@ -93,7 +95,14 @@ def main():
         diay = args.diay
         diaz = args.diaz
 
-
+    if False:
+        print("DEBUG:")
+        print("diax=%.2f" % (diax))
+        print("diay=%.2f" % (diay))
+        print("diay=%.2f" % (diay))
+        print("centerx=%.2f" % (centerx))
+        print("centery=%.2f" % (centery))
+        print("centerz=%.2f" % (centerz))
 
     xstart = centerx - (diax*0.5)
     xend = centerx + (diax*0.5)

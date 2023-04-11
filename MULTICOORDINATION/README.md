@@ -1,0 +1,1 @@
+This Plumed keyword calculates the coordination between two sets of atoms using a switching function to keep the gradiesnts sensible. Using it to calculate the coordination of molecules and a grid of "virtual" fixed atoms around it as part of the input to the Autoencoder to calculate CVs

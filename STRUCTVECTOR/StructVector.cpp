@@ -5,42 +5,37 @@
 namespace PLMD {
 namespace colvar {
 
-class DistanceVector : public Colvar {
+class StructVector : public Colvar {
   bool pbc;
   int na;
   int nb;
 
 public:
   static void registerKeywords( Keywords& keys );
-  explicit DistanceVector(const ActionOptions&);
+  explicit StructVector(const ActionOptions&);
 // active methods:
   void calculate() override;
 };
 
-PLUMED_REGISTER_ACTION(DistanceVector,"DISTANCEVECTOR")
+PLUMED_REGISTER_ACTION(StructVector,"STRUCTVECTOR")
 
-void DistanceVector::registerKeywords( Keywords& keys ) {
+void StructVector::registerKeywords( Keywords& keys ) {
   Colvar::registerKeywords( keys );
-  keys.add("atoms","GROUPA","Calculate the distances between all the atoms in GROUPA and all "
-           "the atoms in GROUPB. This must be used in conjunction with GROUPB.");
-  keys.add("atoms","GROUPB","Calculate the distances between all the atoms in GROUPA and all the atoms "
-           "in GROUPB. This must be used in conjunction with GROUPA.");  
+  keys.add("atoms","ATOMS","Calculate a vector of all the distances of the given atoms");
   
   
   keys.addOutputComponent("elem","default","Individual elements of the distance vector");
 }
 
-DistanceVector::DistanceVector(const ActionOptions&ao):
+StructVector::StructVector(const ActionOptions&ao):
   PLUMED_COLVAR_INIT(ao),
   pbc(true)
 {
   std::vector<AtomNumber> atomsa,atomsb;
 
-  parseAtomList("GROUPA",atomsa);
-  parseAtomList("GROUPB",atomsb);
+  parseAtomList("ATOMS",atomsa);
   this->na = atomsa.size();
-  this->nb = atomsb.size();
-  if(this->na <= 0 || this->nb <= 0)
+  if(this->na <= 0)
     error("Number of specified atoms should be greater than 0");
 
 
@@ -52,22 +47,22 @@ DistanceVector::DistanceVector(const ActionOptions&ao):
   if(pbc) log.printf("  using periodic boundary conditions\n");
   else    log.printf("  without periodic boundary conditions\n");
 
+  int n_out = (na*na - na)/2;
   //create components
-  for(int j=0; j<na*nb; j++){
+  for(int j=0; j<n_out; j++){
     std::string name_comp = "elem-"+std::to_string(j);
     addComponentWithDerivatives( name_comp );
     componentIsNotPeriodic( name_comp );
   }
-  
+   
   std::vector<AtomNumber> allatoms;
   allatoms.insert(allatoms.end(), atomsa.begin(), atomsa.end());
-  allatoms.insert(allatoms.end(), atomsb.begin(), atomsb.end());
   requestAtoms(allatoms);
 }
 
 
 // calculator
-void DistanceVector::calculate() {
+void StructVector::calculate() {
 
   if(pbc) makeWhole();
   Vector distance;
@@ -77,7 +72,7 @@ void DistanceVector::calculate() {
   int k = 0;
   for (int i=0; i < na; i++)
   {
-    for (int j = na; j < na + nb; j++)
+    for (int j = i + 1; j < na; j++)
     {
       distance = delta(getPosition(i),getPosition(j));
       value=distance.modulo();
@@ -85,10 +80,10 @@ void DistanceVector::calculate() {
 
       std::string name_comp = "elem-"+std::to_string(k);
       Value* val = getPntrToComponent(name_comp);
-      val->set(value);
-      setAtomsDerivatives(val, 0, -invvalue*distance);
-      setAtomsDerivatives(val, 1, invvalue*distance);
+      setAtomsDerivatives(val, i, -invvalue*distance);
+      setAtomsDerivatives(val, j, invvalue*distance);
       setBoxDerivativesNoPbc(val);
+      val->set(value);
       k++;
     }
   }

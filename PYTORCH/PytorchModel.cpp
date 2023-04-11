@@ -23,8 +23,8 @@
 #include <function/ActionRegister.h>
 #include "tools/Communicator.h"
 
-#include <torch/torch.h>
 #include <torch/script.h>
+#include <torch/torch.h>
 
 
 #include <cmath>
@@ -104,13 +104,28 @@ PytorchModel::PytorchModel(const ActionOptions&ao): Action(ao), Function(ao)
 
   checkRead();
 
+
+  if (torch::cuda::is_available()) 
+  {
+    log.printf("CUDA is available. Will do model evaluations on GPU.\n");
+    device = torch::kCUDA;
+  }
+  else
+    log.printf("CUDA is NOT! available\n");
+
+  // for (unsigned l = 0; l <= _model.parameters().size(); l++)
+  //   _model.parameters()[l].set_requires_grad(false);
+
+  _model.to(device);
+  // log.printf("Model transferred to CUDA.\n");
+
   //check the dimension of the output
   log.printf("Checking input dimension:\n");
   std::vector<float> input_test (_n_in);
-  torch::Tensor single_input = torch::tensor(input_test).view({1,_n_in});  
+  torch::Tensor single_input = torch::tensor(input_test).view({1,_n_in}).to(device);  
   std::vector<torch::jit::IValue> inputs;
   inputs.push_back( single_input );
-  torch::Tensor output = _model.forward( inputs ).toTensor(); 
+  torch::Tensor output = _model.forward( inputs ).toTensor().to(torch::kCPU); 
   vector<float> cvs = tensor_to_vector (output);
   _n_out=cvs.size();
 
@@ -138,7 +153,10 @@ PytorchModel::PytorchModel(const ActionOptions&ao): Action(ao), Function(ao)
   // for (unsigned l = 0; l <= _model.parameters().size(); l++)
   //   _model.parameters()[l].set_requires_grad(false);
 
-  _model.to(device);
+  // _model.to(device);
+  // log.printf("Model transferred to CUDA.\n");
+  // log.printf("%s\n", _model.dump_to_str(true, false, false).c_str());
+  // _model.attr_to(device);
 
 }
 
@@ -158,8 +176,9 @@ void PytorchModel::calculate()
 
   //convert to tensor
   torch::Tensor input_S = torch::tensor(current_S).view({1,_n_in});
+  input_S = input_S.to(device);
   input_S.set_requires_grad(true);
-  input_S.to(device);
+  // log.printf("Input device=%s\n",input_S.device().str().c_str());
 
 
   //convert to Ivalue
@@ -178,15 +197,15 @@ void PytorchModel::calculate()
   torch::Tensor output = _model.forward( inputs ).toTensor();
   
 
-
-
+  output = output.to(torch::kCPU);
   //convert to vector
   vector<vector<float>> ders = vector<vector<float>>(_n_out, vector<float>(_n_in));
   //calculate derivatives
   for (unsigned a=rank; a<_n_out; a+=stride)
   {
     output[0][a].backward({},true, false);
-    ders[a] = tensor_to_vector (input_S.grad());  
+    torch::Tensor tder = input_S.grad().to(torch::kCPU);
+    ders[a] = tensor_to_vector(tder);  
     input_S.grad().zero_(); // Zero the accumulated gradients
   }
   
