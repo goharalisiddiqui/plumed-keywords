@@ -15,7 +15,7 @@ def read_pdb(pdb_path):
     pdb.drop(pdb[pdb.elem == 'H'].index, inplace=True)
     # pdb.drop(pdb[[a not in ["DA", "DT", "DG", "DC"] for a in pdb.residue]].index, inplace=True) # ckit
     # pdb.drop(pdb[[a not in ["ACE", "ALA", "NME"] for a in pdb.residue]].index, inplace=True) # ala2
-    pdb.drop(pdb[[a not in ["TYR", "ASP", "PRO", "GLU", "THR", "GLY", "TRP"] for a in pdb.residue]].index, inplace=True) # chignolin
+    # pdb.drop(pdb[[a not in ["TYR", "ASP", "PRO", "GLU", "THR", "GLY", "TRP"] for a in pdb.residue]].index, inplace=True) # chignolin
     # print(pdb.residue)
     pdb = pdb.astype({'x':'float','y':'float','z':'float'})
     return pdb
@@ -43,6 +43,7 @@ def parse_args():
     parser.add_argument('--ny', type=int, help='Number pf points in the Y-direction of the descriptors grid.', required=True)
     parser.add_argument('--nz', type=int, help='Number pf points in the Z-direction of the descriptors grid.', required=True)
 
+    parser.add_argument('--outfile', default='./out.dat',type=str, help='Output file for plumed', required=True)
     return parser.parse_args()
 
 def check_args(args):
@@ -55,8 +56,8 @@ def check_args(args):
     return pdbprovided
 
 def save_ppdb(pdb_path, points):
-    os.popen(f"cp {pdb_path} ./pseudo.pdb")
-    os.popen("truncate -s -4 pseudo.pdb")
+    os.popen(f"cp {pdb_path} ./grid_visualizer.pdb")
+    os.popen("truncate -s -4 grid_visualizer.pdb")
     time.sleep(1)
     colspecs = [(0, 6),(6, 11), (21, 22), (22,26)]
     names = ['IDF','n_atom','chain','n_residue']
@@ -65,7 +66,7 @@ def save_ppdb(pdb_path, points):
     pdb = pdb.astype({'n_atom':'int','chain':'str','n_residue':'int'})
     next_n_atoms = pdb["n_atom"].max() + 1
     next_n_residue = pdb["n_residue"].max() + 1
-    with open("./pseudo.pdb", "a+") as pfile:
+    with open("./grid_visualizer.pdb", "a+") as pfile:
         pfile.write("\n")
         for i,point in enumerate(points):
             pfile.write("ATOM  %5d   C1 RAG C%4d    %8.3f%8.3f%8.3f  1.00  1.00           C\n" % (next_n_atoms + i,next_n_residue,point[0] * 10.0, point[1]*10.0, point[2]*10.0))
@@ -131,8 +132,8 @@ def main():
     print("X-spacing=%.2f" % (diax/args.nx))
     print("Y-spacing=%.2f" % (diay/args.ny))
     print("Z-spacing=%.2f" % (diaz/args.nz))
-    print(f"\nSaved to file ./out.dat")
-    with open('out.dat', 'w') as of:
+    print(f"\nSaved to file {args.outfile}")
+    with open(args.outfile, 'w') as of:
         for ind,point in enumerate(perms):
             of.write("v%d: FIXEDATOM AT=%.2f,%.2f,%.2f\n" % (ind, point[0],point[1],point[2]))
 
@@ -141,8 +142,9 @@ def main():
         of.write("VV: MYCOORDINATION GROUPA=vv GROUPB=WO SWITCH={RATIONAL D_0=0.0 R_0=0.25 NN=2 MM=6} NLIST NL_CUTOFF=1.0 NL_STRIDE=5")
         of.write("\n\n")
 
-        for i in range(n):
-            of.write("s%d: MATHEVAL ARG=VV.disc-%d FUNC=(x/2.5)-1.0 PERIODIC=NO\n" % (i,i))
+        # Decided to deactivate this since it does not make a difference as I normalize the input of autoencoder anyway
+        # for i in range(n):
+        #     of.write("s%d: MATHEVAL ARG=VV.disc-%d FUNC=(x/2.5)-1.0 PERIODIC=NO\n" % (i,i))
 
 
     # print(perms)
