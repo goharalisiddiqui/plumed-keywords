@@ -139,7 +139,7 @@ def main():
 
         of.write("\n\n")
         of.write("vv: GROUP ATOMS=%s\n" % ",".join([f"v{a}" for a in range(n)]))
-        of.write("VV: MYCOORDINATION GROUPA=vv GROUPB=WO SWITCH={RATIONAL D_0=0.0 R_0=0.25 NN=2 MM=6} NLIST NL_CUTOFF=1.0 NL_STRIDE=5")
+        of.write("VV: MULTICOORDINATION GROUPA=vv GROUPB=WO SWITCH={RATIONAL D_0=0.0 R_0=0.25 NN=2 MM=6} NLIST NL_CUTOFF=1.0 NL_STRIDE=5")
         of.write("\n\n")
 
         # Decided to deactivate this since it does not make a difference as I normalize the input of autoencoder anyway
