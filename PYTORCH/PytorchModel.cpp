@@ -125,7 +125,7 @@ PytorchModel::PytorchModel(const ActionOptions&ao): Action(ao), Function(ao)
   torch::Tensor single_input = torch::tensor(input_test).view({1,_n_in}).to(device);  
   std::vector<torch::jit::IValue> inputs;
   inputs.push_back( single_input );
-  torch::Tensor output = _model.forward( inputs ).toTensor().to(torch::kCPU); 
+  torch::Tensor output = _model.forward( inputs ).toTuple()->elements()[0].toTensor().to(torch::kCPU); 
   vector<float> cvs = tensor_to_vector (output);
   _n_out=cvs.size();
 
@@ -194,7 +194,7 @@ void PytorchModel::calculate()
 
 
   //calculate output
-  torch::Tensor output = _model.forward( inputs ).toTensor();
+  torch::Tensor output = _model.forward( inputs ).toTuple()->elements()[0].toTensor();
   
 
   output = output.to(torch::kCPU);
