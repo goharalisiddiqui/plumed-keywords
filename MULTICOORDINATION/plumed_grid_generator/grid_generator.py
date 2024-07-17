@@ -92,7 +92,7 @@ def main():
         centery = args.centery
         centerz = args.centerz
 
-        diax = args.diax 
+        diax = args.diax
         diay = args.diay
         diaz = args.diaz
 
@@ -128,18 +128,23 @@ def main():
     if pdb_available and True:
         save_ppdb(args.pdb, perms)
     n = perms.shape[0]
+    x_spacing = diax/args.nx
+    y_spacing = diay/args.ny
+    z_spacing = diaz/args.nz
+
     print(f"Total number of Points={n}")
-    print("X-spacing=%.2f" % (diax/args.nx))
-    print("Y-spacing=%.2f" % (diay/args.ny))
-    print("Z-spacing=%.2f" % (diaz/args.nz))
+    print("X-spacing=%.2f" % (x_spacing))
+    print("Y-spacing=%.2f" % (y_spacing))
+    print("Z-spacing=%.2f" % (z_spacing))
     print(f"\nSaved to file {args.outfile}")
+    r_o = min([x_spacing, y_spacing, z_spacing]) * 0.25
     with open(args.outfile, 'w') as of:
         for ind,point in enumerate(perms):
             of.write("v%d: FIXEDATOM AT=%.2f,%.2f,%.2f\n" % (ind, point[0],point[1],point[2]))
 
         of.write("\n\n")
         of.write("vv: GROUP ATOMS=%s\n" % ",".join([f"v{a}" for a in range(n)]))
-        of.write("VV: MULTICOORDINATION GROUPA=vv GROUPB=WO SWITCH={RATIONAL D_0=0.0 R_0=0.25 NN=2 MM=6} NLIST NL_CUTOFF=1.0 NL_STRIDE=5")
+        of.write(f"VV: MULTICOORDINATION GROUPA=vv GROUPB=WO SWITCH={{RATIONAL D_0=0.0 R_0={r_o:.2f} NN=2 MM=6}} NLIST NL_CUTOFF={2.0 * r_o:.2f} NL_STRIDE=5")
         of.write("\n\n")
 
         # Decided to deactivate this since it does not make a difference as I normalize the input of autoencoder anyway
@@ -151,7 +156,7 @@ def main():
 
 
 
-    
+
 
 if __name__ == '__main__':
     main()
