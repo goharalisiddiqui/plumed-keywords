@@ -122,7 +122,6 @@ void MultiCoordinationBase::prepare() {
 void MultiCoordinationBase::calculate()
 {
 
-  log.printf("Start of Calculate.\n");
   std::vector<double> ncoord(outsize, 0.0);
   std::vector<Tensor> virial(outsize);
   std::vector<std::vector<Vector>> deriv(outsize, std::vector<Vector>(getNumberOfAtoms()));
