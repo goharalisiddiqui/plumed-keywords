@@ -158,10 +158,6 @@ void MultiCoordinationBase::calculate()
 
   // log.printf("MultiCoordination using %d OpenMP threads\n", nt);
   // log.printf("outsize is %d and getNumberOfAtoms() is %d\n", outsize, getNumberOfAtoms());
-  nt = 1;
-
-
-
 
   #pragma omp parallel num_threads(nt)
   {
