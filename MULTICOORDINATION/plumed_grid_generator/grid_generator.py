@@ -137,14 +137,15 @@ def main():
     print("Y-spacing=%.2f" % (y_spacing))
     print("Z-spacing=%.2f" % (z_spacing))
     print(f"\nSaved to file {args.outfile}")
+    # r_o = np.sqrt(x_spacing**2 + y_spacing**2 + z_spacing**2)
     r_o = min([x_spacing, y_spacing, z_spacing]) * 0.25
     with open(args.outfile, 'w') as of:
         for ind,point in enumerate(perms):
             of.write("v%d: FIXEDATOM AT=%.2f,%.2f,%.2f\n" % (ind, point[0],point[1],point[2]))
 
         of.write("\n\n")
-        of.write("vv: GROUP ATOMS=%s\n" % ",".join([f"v{a}" for a in range(n)]))
-        of.write(f"VV: MULTICOORDINATION GROUPA=vv GROUPB=WO SWITCH={{RATIONAL D_0=0.0 R_0={r_o:.2f} NN=2 MM=6}} NLIST NL_CUTOFF={2.0 * r_o:.2f} NL_STRIDE=5")
+        of.write("sol_desc: GROUP ATOMS=%s\n" % ",".join([f"v{a}" for a in range(n)]))
+        of.write(f"solvec: MULTICOORDINATION GROUPA=sol_desc GROUPB=WO SWITCH={{RATIONAL D_0=0.0 R_0={r_o:.2f} NN=2 MM=6}} NLIST NL_CUTOFF={2.0 * r_o:.2f} NL_STRIDE=5")
         of.write("\n\n")
 
         # Decided to deactivate this since it does not make a difference as I normalize the input of autoencoder anyway

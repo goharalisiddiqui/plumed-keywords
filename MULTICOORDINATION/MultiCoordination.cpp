@@ -71,24 +71,7 @@ MultiCoordinationBase::MultiCoordinationBase(const ActionOptions&ao):
     else         nl=Tools::make_unique<NeighborList>(ga_lista,serial,pbc,getPbc(),comm);
   }
 
-  // Version 2.7.0
-  //  if(gb_lista.size()>0) {
-  //   if(doneigh)  nl.reset( new NeighborList(ga_lista,gb_lista,serial,dopair,pbc,getPbc(),comm,nl_cut,nl_st) );
-  //   else         nl.reset( new NeighborList(ga_lista,gb_lista,serial,dopair,pbc,getPbc(),comm) );
-  // } else {
-  //   if(doneigh)  nl.reset( new NeighborList(ga_lista,serial,pbc,getPbc(),comm,nl_cut,nl_st) );
-  //   else         nl.reset( new NeighborList(ga_lista,serial,pbc,getPbc(),comm) );
-  // }
 
-
-  // Version 2.6.3
-  // if(gb_lista.size()>0) {
-  //   if(doneigh)  nl.reset(new NeighborList(ga_lista,gb_lista,dopair,pbc,getPbc(),nl_cut,nl_st));
-  //   else         nl.reset(new NeighborList(ga_lista,gb_lista,dopair,pbc,getPbc()));
-  // } else {
-  //   if(doneigh)  nl.reset(new NeighborList(ga_lista,pbc,getPbc(),nl_cut,nl_st));
-  //   else         nl.reset(new NeighborList(ga_lista,pbc,getPbc()));
-  // }
 
   requestAtoms(nl->getFullAtomList());
   outsize = ga_lista.size();
@@ -114,25 +97,6 @@ MultiCoordinationBase::MultiCoordinationBase(const ActionOptions&ao):
   }
 
 
-  // std::vector<double> t_ncoord(2, 0.0);
-  // std::vector<Tensor> t_virial(2);
-  // std::vector<std::vector<Vector>> t_deriv(2, std::vector<Vector>(10));
-
-
-  // std::printf("t_virial: \n%f %f %f     %f %f %f\n%f %f %f     %f %f %f\n%f %f %f     %f %f %f\n\n", t_virial[0][0][0], t_virial[0][0][1], t_virial[0][0][2],
-  //                                                                                                 t_virial[1][0][0], t_virial[1][0][1], t_virial[1][0][2],
-  //                                                                                                 t_virial[0][1][0], t_virial[0][1][1], t_virial[0][1][2],
-  //                                                                                                 t_virial[1][1][0], t_virial[1][1][1], t_virial[1][1][2],
-  //                                                                                                 t_virial[0][2][0], t_virial[0][2][1], t_virial[0][2][2],
-  //                                                                                                 t_virial[1][2][0], t_virial[1][2][1], t_virial[1][2][2]);
-                                                                                              
-  // std::printf("t_deriv:\n");
-  // for (int l=0; l < 2; l++)
-  // {
-  //     std::printf("\n\n");
-  //     for (int p=0; p<10; p++)
-  //         std::printf("%f %f %f\n", t_deriv[l][p][0], t_deriv[l][p][1], t_deriv[l][p][2]);
-  // }
 }
 
 MultiCoordinationBase::~MultiCoordinationBase() {
@@ -157,25 +121,11 @@ void MultiCoordinationBase::prepare() {
 // calculator
 void MultiCoordinationBase::calculate()
 {
-  // log.printf("START OF CALCULATE\n");
-  // log.printf("Outsize in calculate=  %d\n", outsize);
-  // double ncoord[outsize];
-  // Tensor virial[outsize];
-  // std::vector<Vector> deriv[outsize];
-  // for (unsigned p = 0 ; p < outsize ; p++) {
-  //   //deriv[p].resize(getNumberOfAtoms());
 
-  //   Tensor otemp_tt;
-  //   std::vector<Vector> otemp_vv(getNumberOfAtoms());
-  //   deriv[p] = otemp_vv;
-  //   virial[p] = otemp_tt;
-  //   ncoord[p] = 0.;
-  // }
-
+  log.printf("Start of Calculate.\n");
   std::vector<double> ncoord(outsize, 0.0);
   std::vector<Tensor> virial(outsize);
   std::vector<std::vector<Vector>> deriv(outsize, std::vector<Vector>(getNumberOfAtoms()));
-
 
 
 
@@ -192,7 +142,7 @@ void MultiCoordinationBase::calculate()
 
   unsigned stride;
   unsigned rank;
-  
+
   if(serial) {
     stride=1;
     rank=0;
@@ -209,34 +159,18 @@ void MultiCoordinationBase::calculate()
 
   // log.printf("MultiCoordination using %d OpenMP threads\n", nt);
   // log.printf("outsize is %d and getNumberOfAtoms() is %d\n", outsize, getNumberOfAtoms());
-
+  nt = 1;
 
 
 
 
   #pragma omp parallel num_threads(nt)
   {
-    // std::vector<std::vector<Vector>> omp_deriv(outsize, std::vector<Vector>(getPositions().size()));
-    // for (unsigned i = 0 ; i < outsize ; i++) {
-    //   omp_deriv[i].resize(getPositions().size());
-    // }
-    // std::vector<Tensor> omp_virial(outsize);
-
-    // double omp_ncoord[outsize];
-    // Tensor omp_virial[outsize];
-    // std::vector<Vector> omp_deriv[outsize];
-    // for (unsigned k = 0 ; k < outsize ; k++) {
-    //     //omp_deriv[k].resize(getPositions().size());
-    //   Tensor temp_tt;
-    //   std::vector<Vector> temp_vv(getPositions().size());
-    //   omp_deriv[k] = temp_vv;
-    //   omp_virial[k] = temp_tt;
-    //   omp_ncoord[k] = 0.;
-    // }
     unsigned int noa = getNumberOfAtoms();
     std::vector<double> omp_ncoord(outsize, 0.0);
     std::vector<Tensor> omp_virial(outsize);
     std::vector<std::vector<Vector>> omp_deriv(outsize, std::vector<Vector>(noa));
+
 
     #pragma omp for nowait
     for(unsigned int i=rank; i<nn; i+=stride) {
@@ -256,7 +190,7 @@ void MultiCoordinationBase::calculate()
       double dfunc=0.;
 
       unsigned int i0a = i0;
-      if (i0a > outsize)
+      if (i0a >= outsize)
         i0a = outsize - (noa - i0);
       // log.printf("i0 is . i1 is .\n"); // Somehow lead to segfault!!!
       // log.printf("i0 is %d. i1 is %d. i0a is %d. abs(i0) is %d. abs(i1) is %d.\n", i0, i1, i0a,  getAbsoluteIndex(i0),  getAbsoluteIndex(i1));
@@ -265,25 +199,18 @@ void MultiCoordinationBase::calculate()
 
       Vector dd(dfunc*distance);
       Tensor vv(dd,distance);
-      if(nt>1) {
-        omp_deriv[i0a][i0] -= dd;
-        omp_deriv[i0a][i1] += dd;
-        omp_virial[i0a] -= vv;
-      } 
-      else {
-        deriv[i0a][i0] -= dd;
-        deriv[i0a][i1] += dd;
-        virial[i0a] -= vv;
-      }
 
+      omp_deriv[i0a][i0] -= dd;
+      omp_deriv[i0a][i1] += dd;
+      omp_virial[i0a] -= vv;
     }
     #pragma omp critical
     {
       for (unsigned a=0; a<outsize ;a++){
-        for(unsigned i=0; i<getPositions().size(); i++) 
+          for(unsigned i=0; i<getPositions().size(); i++)
           deriv[a][i] += omp_deriv[a][i];
-        virial[a] += omp_virial[a];
-        ncoord[a] += omp_ncoord[a];
+          virial[a] += omp_virial[a];
+          ncoord[a] += omp_ncoord[a];
       }
     }
   }
@@ -296,24 +223,23 @@ void MultiCoordinationBase::calculate()
     for (unsigned a=0; a<outsize;a++){
       comm.Sum(ncoord[a]);
       // log.printf("size = %d\n", deriv[a].size());
-      if(!deriv[a].empty()) 
+      if(!deriv[a].empty())
         comm.Sum(&deriv[a][0][0],3*deriv[a].size());
       comm.Sum(virial[a]);
     }
   }
-  
+
   // Vector zerovec;
   for (unsigned a=0; a<outsize; a++){
     std::string name_comp = "disc-"+std::to_string(a);
     Value* val = getPntrToComponent(name_comp);
-    for(unsigned i=0; i<deriv[a].size(); ++i) 
+    for(unsigned i=0; i<deriv[a].size(); ++i)
       setAtomsDerivatives(val, i, deriv[a][i]);
     // for(unsigned i=0; i<getNumberOfAtoms(); ++i) setAtomsDerivatives(val, i, zerovec);
     setBoxDerivatives(val, virial[a]);
     val->set(ncoord[a]);
     // val->set(0.0);
   }
-  // log.printf("END OF CALCULATE\n");
 }
 
 
