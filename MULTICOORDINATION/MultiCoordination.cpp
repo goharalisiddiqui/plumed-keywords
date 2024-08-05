@@ -32,7 +32,7 @@ MultiCoordinationBase::MultiCoordinationBase(const ActionOptions&ao):
 
   parseFlag("SERIAL",serial);
 
-  std::vector<AtomNumber> ga_lista,gb_lista;
+  std::vector<AtomNumber> gb_lista;
   parseAtomList("GROUPA",ga_lista);
   parseAtomList("GROUPB",gb_lista);
 
@@ -96,6 +96,9 @@ MultiCoordinationBase::MultiCoordinationBase(const ActionOptions&ao):
     log.printf("  update every %d steps and cutoff %f\n",nl_st,nl_cut);
   }
 
+//   for(unsigned j=0; j<ga_lista.size(); j++){
+//     log.printf("AtomNumer %d is in GROUPA\n", ga_lista[j].serial());
+//   }
 
 }
 
@@ -184,20 +187,41 @@ void MultiCoordinationBase::calculate()
 
       double dfunc=0.;
 
-      unsigned int i0a = i0;
-      if (i0a >= outsize)
-        i0a = outsize - (noa - i0);
+      unsigned i0a = nl->getFullAtomList()[i0].serial();
+      unsigned i1a = nl->getFullAtomList()[i1].serial();
+
+
+      unsigned j;
+      unsigned output_ind;
+      for (j=0; j<ga_lista.size(); j++){
+        if (i0a == ga_lista[j].serial() || i1a == ga_lista[j].serial()){
+          output_ind = j;
+          break;
+        }
+      }
+      if (j == ga_lista.size()){
+        log.printf("MULTICOORDIANTION: WARNING! Both atoms in neighbour pair not in GROUPA\n");
+        continue;
+      }
+
       // log.printf("i0 is . i1 is .\n"); // Somehow lead to segfault!!!
       // log.printf("i0 is %d. i1 is %d. i0a is %d. abs(i0) is %d. abs(i1) is %d.\n", i0, i1, i0a,  getAbsoluteIndex(i0),  getAbsoluteIndex(i1));
 
-      omp_ncoord[i0a] += pairing(distance.modulo2(), dfunc, i0, i1);
+    //   log.printf("COORD: i0 is %d. i1 is %d. i0a is %d. abs(i0) is %d. abs(i1) is %d.\n", i0, i1, i0a,  getAbsoluteIndex(i0),  getAbsoluteIndex(i1));
+    //   log.printf("COORD: noa is %d. outsize is %d.\n", noa, outsize);
+    //   log.printf("COORD: fullatomlist size is %d.\n", nl->getFullAtomList().size());
+
+    //   log.printf("COORD: i0 is FullAtomList AtomNumber %d. i1 is FullAtomList AtomNumber %d.\n", nl->getFullAtomList()[i0].serial(), nl->getFullAtomList()[i1].serial());
+    //   log.printf("COORD: i0 is ReducedAtomList AtomNumber %d. i1 is ReducedAtomList AtomNumber %d.\n", nl->getReducedAtomList()[i0].serial(), nl->getReducedAtomList()[i1].serial());
+
+      omp_ncoord[output_ind] += pairing(distance.modulo2(), dfunc, i0, i1);
 
       Vector dd(dfunc*distance);
       Tensor vv(dd,distance);
 
-      omp_deriv[i0a][i0] -= dd;
-      omp_deriv[i0a][i1] += dd;
-      omp_virial[i0a] -= vv;
+      omp_deriv[output_ind][i0] -= dd;
+      omp_deriv[output_ind][i1] += dd;
+      omp_virial[output_ind] -= vv;
     }
     #pragma omp critical
     {

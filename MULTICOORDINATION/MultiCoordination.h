@@ -13,6 +13,7 @@ class MultiCoordinationBase : public Colvar {
   bool pbc;
   bool serial;
   std::unique_ptr<NeighborList> nl;
+  std::vector<AtomNumber> ga_lista;
   bool invalidateList;
   bool firsttime;
   unsigned outsize;
