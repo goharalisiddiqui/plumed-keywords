@@ -81,7 +81,7 @@ def save_ppdb(pdb_path, points):
 
 def main():
     args = parse_args()
-    pdb_available = check_args(args)
+    pdb_available, coordprovided = check_args(args)
     if pdb_available:
         pdb = read_pdb(args.pdb)
     if not coordprovided:
