@@ -52,8 +52,13 @@ def check_args(args):
         if args.pdb is None:
             raise ValueError("Either center and span or a pdb file must be provideid")
         else:
-            pdbprovided = True
-    return pdbprovided
+            pdbprovided, coordprovided = True, False
+    else:
+        if args.pdb is None:
+            pdbprovided, coordprovided = False, True
+        else:
+            pdbprovided, coordprovided = True, True
+    return pdbprovided, coordprovided
 
 def save_ppdb(pdb_path, points):
     os.popen(f"cp {pdb_path} ./grid_visualizer.pdb")
@@ -79,6 +84,7 @@ def main():
     pdb_available = check_args(args)
     if pdb_available:
         pdb = read_pdb(args.pdb)
+    if not coordprovided:
         centerx = pdb["x"].mean() * 0.1
         centery = pdb["y"].mean() * 0.1
         centerz = pdb["z"].mean() * 0.1
@@ -86,7 +92,6 @@ def main():
         diax = (pdb["x"].max() - pdb["x"].min()) * 0.1 * args.xfrac
         diay = (pdb["y"].max() - pdb["y"].min()) * 0.1 * args.yfrac
         diaz = (pdb["z"].max() - pdb["z"].min()) * 0.1 * args.zfrac
-
     else:
         centerx = args.centerx
         centery = args.centery
@@ -96,8 +101,7 @@ def main():
         diay = args.diay
         diaz = args.diaz
 
-    if False:
-        print("DEBUG:")
+        print("COORDINATES PROVIDED:")
         print("diax=%.2f" % (diax))
         print("diay=%.2f" % (diay))
         print("diay=%.2f" % (diay))
@@ -146,6 +150,7 @@ def main():
         of.write("\n\n")
         of.write("sol_desc: GROUP ATOMS=%s\n" % ",".join([f"v{a}" for a in range(n)]))
         of.write(f"solvec: MULTICOORDINATION GROUPA=sol_desc GROUPB=WO SWITCH={{RATIONAL D_0=0.0 R_0={r_o:.2f} NN=2 MM=6}} NLIST NL_CUTOFF={2.0 * r_o:.2f} NL_STRIDE=5")
+        # of.write(f"solvec: MULTICOORDINATION GROUPA=sol_desc GROUPB=WO SWITCH={{RATIONAL D_0=0.0 R_0=0.25 NN=2 MM=6}} NLIST NL_CUTOFF=1.0 NL_STRIDE=5")
         of.write("\n\n")
 
         # Decided to deactivate this since it does not make a difference as I normalize the input of autoencoder anyway

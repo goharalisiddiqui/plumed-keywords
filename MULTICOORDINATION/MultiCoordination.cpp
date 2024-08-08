@@ -187,8 +187,11 @@ void MultiCoordinationBase::calculate()
 
       double dfunc=0.;
 
-      unsigned i0a = nl->getFullAtomList()[i0].serial();
-      unsigned i1a = nl->getFullAtomList()[i1].serial();
+    //   unsigned i0a = nl->getFullAtomList()[i0].serial();
+    //   unsigned i1a = nl->getFullAtomList()[i1].serial();
+
+      unsigned i0a = getAbsoluteIndex(i0).serial();
+      unsigned i1a = getAbsoluteIndex(i1).serial();
 
 
       unsigned j;
@@ -199,8 +202,16 @@ void MultiCoordinationBase::calculate()
           break;
         }
       }
+    //   log.printf("COORD: ga_lista size is %d. gb_lista size is %d.\n", ga_lista.size());
       if (j == ga_lista.size()){
-        log.printf("MULTICOORDIANTION: WARNING! Both atoms in neighbour pair not in GROUPA\n");
+        log.printf("MULTICOORDIANTION: WARNING! Both atoms %d and %d in neighbour pair not in GROUPA from %d to %d\n", i0a, i1a, ga_lista[0].serial(), ga_lista[ga_lista.size()-1].serial());
+        // log.printf("MULTICOORDIANTION: Here is GROUPA;\n");
+        // for(unsigned j=0; j<ga_lista.size(); j++){
+        //     log.printf("%d, ", ga_lista[j].serial());
+        // }
+        // log.printf("\nMULTICOORDIANTION: End of GROUPA;\n");
+        // log.printf("Absolute indices are i0 = %d and i1 = %d.\n", getAbsoluteIndex(i0), getAbsoluteIndex(i1));
+        // error("MULTICOORDIANTION: Halt");
         continue;
       }
 
@@ -234,10 +245,6 @@ void MultiCoordinationBase::calculate()
     }
   }
 
-//   log.printf("Positions size=%d", getPositions().size());
-//   log.printf("NoOfAtoms size=%d", getNumberOfAtoms());
-
-
   if(!serial) {
     for (unsigned a=0; a<outsize;a++){
       comm.Sum(ncoord[a]);
@@ -248,16 +255,13 @@ void MultiCoordinationBase::calculate()
     }
   }
 
-  // Vector zerovec;
   for (unsigned a=0; a<outsize; a++){
     std::string name_comp = "disc-"+std::to_string(a);
     Value* val = getPntrToComponent(name_comp);
+    val->set(ncoord[a]);
     for(unsigned i=0; i<deriv[a].size(); ++i)
       setAtomsDerivatives(val, i, deriv[a][i]);
-    // for(unsigned i=0; i<getNumberOfAtoms(); ++i) setAtomsDerivatives(val, i, zerovec);
     setBoxDerivatives(val, virial[a]);
-    val->set(ncoord[a]);
-    // val->set(0.0);
   }
 }
 
