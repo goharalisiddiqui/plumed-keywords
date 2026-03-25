@@ -7,17 +7,18 @@ module purge
 spack env deavtivate | true
 spack unload --all | true
 
-module load spack_x86_64_v3
 ################################
 
 ####### ENVIRONMENT #######
-module load /mnt/projects/sne/Gohar/software_deck/plumed/lib/modulefile 
+# This part is specific to NanoHPC. Basically you need to load make plumed available
+module load spack_x86_64_v3 || echo "No spack module available. You are probably not on NanoHPC, please modify the script to load your plumed module"
+module load /mnt/projects/sne/Gohar/software_deck/plumed/lib/modulefile # Load your plumed module
 
 ####### RUN #######
 
 rm plumed.log | true
 rm TEST_DERIVS | true
 rm TEST_VALUES | true
+rm bck.* | true
 
-plumed driver --plumed plumed.dat --mf_xtc ${DATA_DIR}/20220907_MULTICOORDINATION_testing/metad.xtc &> run.log
-#srun gmx_mpi mdrun -deffnm metad &> run.log
+plumed driver --plumed plumed.dat --ixyz test_traj.xyz &> run.log

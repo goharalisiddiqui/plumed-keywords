@@ -26,6 +26,8 @@ public:
   void calculate();
   void prepare();
   static void registerKeywords( Keywords& keys );
+
+  void calculateAngle(const std::vector<Vector>&, double&, std::vector<Vector>&, Tensor&);
 };
 
 }
